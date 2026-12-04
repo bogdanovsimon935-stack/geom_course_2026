@@ -29,7 +29,6 @@ OUTPUT_NPZ_PATH = OUTPUT_DIR_DATA / "viz_data.npz"
 
 
 def main():
-    
     os.makedirs(OUTPUT_DIR_FIG, exist_ok=True)
     os.makedirs(OUTPUT_DIR_DATA, exist_ok=True)
 
@@ -38,18 +37,15 @@ def main():
         assert path.exists(), f"Файл не найден: {path}"
         assert path.stat().st_size > 0, f"Файл пустой: {path}"
 
-    
     print("Загрузка таблиц...")
     pumping_test = pd.read_csv(PUMPING_PATH, sep="\t")
     wells = pd.read_csv(WELLS_PATH)
 
-    
     assert pumping_test.shape == (13, 4), f"Неверная форма pumping_test: {pumping_test.shape}"
     assert wells.shape[0] == 7, f"Неверное количество строк в wells: {wells.shape[0]}"
     assert not pumping_test.isna().any().any(), "В pumping_test обнаружены NaN!"
     assert not wells.isna().any().any(), "В wells обнаружены NaN!"
 
-    
     print("Шаг 2: Подготовка и сортировка массивов...")
     time_h = pumping_test["time_h"].to_numpy()
     boundary_pressure_mpa = pumping_test["boundary_pressure_mpa"].to_numpy()
@@ -59,17 +55,14 @@ def main():
     radius_m = wells["radius_m"].to_numpy()
     observation_pressure_mpa = wells["pressure_mpa"].to_numpy()
 
-    
     order = np.argsort(radius_m)
     well_id = well_id[order]
     radius_m = radius_m[order]
     observation_pressure_mpa = observation_pressure_mpa[order]
 
-    
     pressure_drop_mpa = boundary_pressure_mpa - well_pressure_mpa
     observation_drop_mpa = 12.0 - observation_pressure_mpa
 
-    
     print("Шаг 3: Построение композиции 2х2 ...")
     fig, axes = plt.subplots(
         2,
@@ -78,7 +71,6 @@ def main():
         constrained_layout=True,
     )
 
-    
     ax_a = axes[0, 0]
     ax_a.plot(time_h, boundary_pressure_mpa, label="Давление на границе", color="tab:blue", marker="o")
     ax_a.plot(time_h, well_pressure_mpa, label="Давление в скважине", color="tab:orange", marker="s")
@@ -88,7 +80,6 @@ def main():
     ax_a.grid(True, which="both", linestyle=":", alpha=0.3)
     ax_a.legend()
 
-   
     ax_b = axes[0, 1]
     sc = ax_b.scatter(radius_m, observation_pressure_mpa, c=observation_pressure_mpa, cmap="viridis", s=60, zorder=3)
     cbar = fig.colorbar(sc, ax=ax_b)
@@ -98,28 +89,24 @@ def main():
     ax_b.set_ylabel("Давление, МПа")
     ax_b.grid(True, which="both", linestyle=":", alpha=0.3)
 
-   
     ax_c = axes[1, 0]
-    x_labels = [str(wid) for wid in well_id]  # Идентификаторы в строки для дискретных шагов оси X
+    x_labels = [str(wid) for wid in well_id]
     ax_c.bar(x_labels, observation_drop_mpa, color="tab:green", edgecolor="black", alpha=0.8, zorder=3)
     ax_c.set_title("Панель C. Падение давления для семи скважин")
     ax_c.set_xlabel("Идентификатор скважины (well_id)")
     ax_c.set_ylabel("Падение давления, МПа")
     ax_c.grid(True, axis="y", linestyle=":", alpha=0.3)
 
-    
     ax_d = axes[1, 1]
     ax_d.boxplot([boundary_pressure_mpa, well_pressure_mpa], labels=["На границе", "В скважине"])
     ax_d.set_title("Панель D. Диаграмма размаха диапазонов давления")
     ax_d.set_ylabel("Давление, МПа")
     ax_d.grid(True, axis="y", linestyle=":", alpha=0.3)
 
-    
     fig.savefig(os.path.join(OUTPUT_DIR_FIG, "pressure_overview.png"), dpi=200)
     fig.savefig(os.path.join(OUTPUT_DIR_FIG, "pressure_overview.svg"))
     plt.close(fig)
 
-    
     print("Шаг 4: Построение сравнения boxplot и violin plot ...")
     fig2, axes2 = plt.subplots(
         1,
@@ -127,17 +114,15 @@ def main():
         figsize=(12, 5),
         constrained_layout=True,
     )
-    
+
     data_to_plot = [boundary_pressure_mpa, well_pressure_mpa]
     labels_to_plot = ["На границе", "В скважине"]
 
-    
     axes2[0].boxplot(data_to_plot, labels=labels_to_plot)
     axes2[0].set_title("Панель A. Диаграмма размаха (Boxplot)")
     axes2[0].set_ylabel("Давление, МПа")
     axes2[0].grid(True, axis="y", linestyle=":", alpha=0.3)
 
-    
     axes2[1].violinplot(data_to_plot, showmeans=True, showmedians=True)
     axes2[1].set_xticks([1, 2])
     axes2[1].set_xticklabels(labels_to_plot)
@@ -145,38 +130,53 @@ def main():
     axes2[1].set_ylabel("Давление, МПа")
     axes2[1].grid(True, axis="y", linestyle=":", alpha=0.3)
 
-    
     fig2.savefig(os.path.join(OUTPUT_DIR_FIG, "distributions.png"), dpi=200)
     fig2.savefig(os.path.join(OUTPUT_DIR_FIG, "distributions.svg"))
     plt.close(fig2)
 
     print("Шаг 5: Все рисунки успешно сохранены в figures/hw03.")
 
-    
     print("Шаг 6: Сохранение и проверка viz_data.npz...")
-    np.savez(
-        OUTPUT_NPZ_PATH,
-        time_h=time_h,
-        boundary_pressure_mpa=boundary_pressure_mpa,
-        well_pressure_mpa=well_pressure_mpa,
-        pressure_drop_mpa=pressure_drop_mpa,
-        well_id=well_id,
-        radius_m=radius_m,
-        observation_pressure_mpa=observation_pressure_mpa,
-        observation_drop_mpa=observation_drop_mpa,
-    )
-
-    
-    loaded = np.load(OUTPUT_NPZ_PATH)
-    expected_shapes = {
-        "time_h": (13,),
-        "well_id": (7,),
+    arrays_to_save = {
+        "time_h": time_h,
+        "boundary_pressure_mpa": boundary_pressure_mpa,
+        "well_pressure_mpa": well_pressure_mpa,
+        "pressure_drop_mpa": pressure_drop_mpa,
+        "well_id": well_id,
+        "radius_m": radius_m,
+        "observation_pressure_mpa": observation_pressure_mpa,
+        "observation_drop_mpa": observation_drop_mpa,
     }
+    np.savez(OUTPUT_NPZ_PATH, **arrays_to_save)
 
-    for key, expected_shape in expected_shapes.items():
-        assert key in loaded, f"Ошибка: Ключ '{key}' отсутствует в npz файле!"
-        assert loaded[key].shape == expected_shape, f"Ошибка: Изменилась форма массива {key}!"
-    
+    with np.load(OUTPUT_NPZ_PATH) as loaded:
+        assert set(loaded.files) == set(arrays_to_save.keys()), (
+            f"Набор ключей не совпадает: {set(loaded.files)} != {set(arrays_to_save.keys())}"
+        )
+
+        for key, original in arrays_to_save.items():
+            actual = loaded[key]
+
+            assert actual.shape == original.shape, (
+                f"Ошибка: Неверная форма массива '{key}': ожидалось {original.shape}, получено {actual.shape}"
+            )
+
+            if np.issubdtype(original.dtype, np.number):
+                assert np.all(np.isfinite(actual)), f"Ошибка: В массиве '{key}' обнаружены NaN или Inf!"
+                assert np.allclose(actual, original), f"Ошибка: Значения в '{key}' искажены при сохранении!"
+            else:
+                assert np.array_equal(actual, original), f"Ошибка: Значения в '{key}' не совпадают с исходными!"
+
+        assert np.all(np.diff(loaded["radius_m"]) >= 0), "Ошибка: Массив radius_m не отсортирован по возрастанию!"
+        assert np.allclose(
+            loaded["pressure_drop_mpa"],
+            loaded["boundary_pressure_mpa"] - loaded["well_pressure_mpa"],
+        ), "Ошибка: Некорректный расчёт pressure_drop_mpa!"
+        assert np.allclose(
+            loaded["observation_drop_mpa"],
+            12.0 - loaded["observation_pressure_mpa"],
+        ), "Ошибка: Некорректный расчёт observation_drop_mpa!"
+
     print("Успех.")
 
 
