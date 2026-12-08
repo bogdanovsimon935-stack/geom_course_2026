@@ -240,7 +240,11 @@ def main():
             txt = ax.text(pt["x"], pt["z"], pt["T"] + 5, lbl, color="darkred", fontweight="bold", zorder=11)
             txt.set_path_effects(text_outline)
 
-                # Эксперимент 2: Ошибочная обработка пропусков (mask_error.png)
+
+    fig_cam.savefig(out_dir / "camera.png", dpi=200)
+    plt.close(fig_cam)
+
+    # Эксперимент 2: Ошибочная обработка пропусков (mask_error.png)
     T_zero = np.where(active[CAMERA_EPOCH_IDX] == 1, temperature_c[CAMERA_EPOCH_IDX], 0.0)
     err_lim = (0.0, 170.0)
 
